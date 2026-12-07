@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import * as XLSX from 'xlsx';
 import { CheckCircle2 } from 'lucide-react';
 import { ArticleViewer } from './components/ArticleViewer';
 import { HistoryPanel } from './components/HistoryPanel';
@@ -232,93 +233,250 @@ export default function App() {
     document.body.removeChild(link);
   };
 
+  const handleDownloadExcelTemplate = () => {
+    const headers = [
+      'Nama Pesantren',
+      'Apa kegiatannya (What)',
+      'Siapa yang terlibat (Who)',
+      'Kapan (When)',
+      'Di mana (Where)',
+      'Mengapa (Why)',
+      'Bagaimana (How)',
+      'Nama Narasumber',
+      'Inti Pernyataan Narasumber',
+      'Signifikansi & Dampak',
+      'Kontak Person',
+      'Kontak Telepon',
+      'Format Publikasi',
+    ];
+    const exampleRow = [
+      'Pondok Pesantren Darul Ulum Jombang',
+      "Wisuda Tahfidz Al-Qur'an 30 Juz Angkatan ke-12 dan Haflah Akhirussanah",
+      'Pengasuh KH. Ahmad Fauzi, 42 santri wisudawan, ratusan wali santri, Kepala Kemenag Kabupaten',
+      'Ahad, 15 Juni 2026 pukul 08.00 hingga 12.00 WIB',
+      'Aula Utama Pondok Pesantren, Jombang, Jawa Timur',
+      "Sebagai wujud syukur atas tuntasnya hafalan santri sekaligus menguatkan tradisi keilmuan",
+      "Acara diawali pembacaan ayat suci, uji publik sambung ayat, prosesi pengalungan gordon wisuda",
+      'KH. Ahmad Fauzi (Pengasuh Pesantren)',
+      "Menghafal Al-Qur’an bukan garis akhir, melainkan awal tanggung jawab beramal.",
+      'Melestarikan tradisi tahfidz, menghasilkan generasi hafiz sebagai teladan masyarakat.',
+      'Humas Pondok Pesantren Darul Ulum Jombang',
+      '08123456789',
+      'website',
+    ];
+
+    const ws = XLSX.utils.aoa_to_sheet([headers, exampleRow]);
+
+    // Set column widths
+    const colWidths = headers.map((h) => ({ wch: Math.max(h.length, 20) + 5 }));
+    ws['!cols'] = colWidths;
+
+    // Style header row
+    const ref = ws['!ref'];
+    if (ref) {
+      const headerRange = XLSX.utils.decode_range(ref);
+      for (let col = headerRange.s.c; col <= headerRange.e.c; col++) {
+        const cellRef = XLSX.utils.encode_col(col) + '1';
+        if (ws[cellRef]) {
+          ws[cellRef].s = {
+            font: { bold: true, color: { rgb: 'FFFFFF' } },
+            fill: { fgColor: { rgb: '10B981' } },
+            alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+            border: {
+              top: { style: 'thin', color: { rgb: '059669' } },
+              bottom: { style: 'thin', color: { rgb: '059669' } },
+              left: { style: 'thin', color: { rgb: '059669' } },
+              right: { style: 'thin', color: { rgb: '059669' } },
+            },
+          };
+        }
+      }
+    }
+
+    // Style example row
+    if (ref) {
+      const headerRange = XLSX.utils.decode_range(ref);
+      for (let col = headerRange.s.c; col <= headerRange.e.c; col++) {
+        const cellRef = XLSX.utils.encode_col(col) + '2';
+        if (ws[cellRef]) {
+          ws[cellRef].s = {
+            font: { color: { rgb: '374151' } },
+            fill: { fgColor: { rgb: 'F0FDF4' } },
+            alignment: { horizontal: 'left', vertical: 'center', wrapText: true },
+            border: {
+              top: { style: 'thin', color: { rgb: 'D1D5DB' } },
+              bottom: { style: 'thin', color: { rgb: 'D1D5DB' } },
+              left: { style: 'thin', color: { rgb: 'D1D5DB' } },
+              right: { style: 'thin', color: { rgb: 'D1D5DB' } },
+            },
+          };
+        }
+      }
+    }
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Template Rilis Berita');
+
+    XLSX.writeFile(wb, 'Template_Rilis_Berita_Pesantren.xlsx');
+  };
+
   const handleImportTemplate = (file: File) => {
     setImportError(null);
     setIsImporting(true);
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const text = e.target?.result as string;
-        const lines = text.split('\n').filter((line) => line.trim());
+    const fileName = file.name.toLowerCase();
 
-        if (lines.length < 2) {
-          setImportError('File CSV kosong atau tidak memiliki data.');
-          setIsImporting(false);
-          return;
-        }
+    if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const arrayBuffer = e.target?.result as ArrayBuffer;
+          const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
 
-        const headerLine = lines[0];
-        const headers = headerLine.split(',').map((h) => h.trim().replace(/"/g, ''));
+          if (!jsonData || jsonData.length < 2) {
+            setImportError('File Excel kosong atau tidak memiliki data.');
+            setIsImporting(false);
+            return;
+          }
 
-        const dataLine = lines[1];
-        const values = parseCSVLine(dataLine);
+          const headers = jsonData[0] as string[];
+          const values = jsonData[1] as string[];
 
-        const formData: Partial<NewsFormData> = {};
-        headers.forEach((header, index) => {
-          const value = values[index] || '';
-          switch (header) {
-            case 'pesantrenName':
+          const headerMap: Record<string, string> = {
+            'Nama Pesantren': 'pesantrenName',
+            'Apa kegiatannya (What)': 'what',
+            'Siapa yang terlibat (Who)': 'who',
+            'Kapan (When)': 'when',
+            'Di mana (Where)': 'where',
+            'Mengapa (Why)': 'why',
+            'Bagaimana (How)': 'how',
+            'Nama Narasumber': 'quoteSpeaker',
+            'Inti Pernyataan Narasumber': 'quoteText',
+            'Signifikansi & Dampak': 'signifikansi',
+            'Kontak Person': 'kontakPerson',
+            'Kontak Telepon': 'kontakPhone',
+            'Format Publikasi': 'format',
+          };
+
+          const formData: Partial<NewsFormData> = {};
+          headers.forEach((header, index) => {
+            const normalizedHeader = header.trim();
+            const fieldName = headerMap[normalizedHeader];
+            const value = values?.[index] || '';
+
+            if (fieldName === 'pesantrenName') {
               setPesantrenName(value);
-              break;
-            case 'what':
-              formData.what = value;
-              break;
-            case 'who':
-              formData.who = value;
-              break;
-            case 'when':
-              formData.when = value;
-              break;
-            case 'where':
-              formData.where = value;
-              break;
-            case 'why':
-              formData.why = value;
-              break;
-            case 'how':
-              formData.how = value;
-              break;
-            case 'quoteSpeaker':
-              formData.quoteSpeaker = value;
-              break;
-            case 'quoteText':
-              formData.quoteText = value;
-              break;
-            case 'signifikansi':
-              formData.signifikansi = value;
-              break;
-            case 'kontakPerson':
-              formData.kontakPerson = value;
-              break;
-            case 'kontakPhone':
-              formData.kontakPhone = value;
-              break;
-            case 'format':
+            } else if (fieldName === 'format') {
               if (['website', 'press_release', 'social_media'].includes(value)) {
                 setFormat(value as OutputFormat);
               }
-              break;
-          }
-        });
+            } else if (fieldName) {
+              formData[fieldName as keyof NewsFormData] = value;
+            }
+          });
 
-        setFormData((prev) => ({ ...prev, ...formData }));
-        setMobileTab('form');
-      } catch (err) {
-        setImportError(
-          err instanceof Error ? err.message : 'Gagal mengimpor file template.'
-        );
-      } finally {
+          setFormData((prev) => ({ ...prev, ...formData }));
+          setMobileTab('form');
+        } catch (err) {
+          setImportError(
+            err instanceof Error ? err.message : 'Gagal mengimpor file Excel.'
+          );
+        } finally {
+          setIsImporting(false);
+        }
+      };
+      reader.onerror = () => {
+        setImportError('Gagal membaca file Excel.');
         setIsImporting(false);
-      }
-    };
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      // CSV fallback
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const text = e.target?.result as string;
+          const lines = text.split('\n').filter((line) => line.trim());
 
-    reader.onerror = () => {
-      setImportError('Gagal membaca file.');
-      setIsImporting(false);
-    };
+          if (lines.length < 2) {
+            setImportError('File CSV kosong atau tidak memiliki data.');
+            setIsImporting(false);
+            return;
+          }
 
-    reader.readAsText(file);
+          const headerLine = lines[0];
+          const headers = headerLine.split(',').map((h) => h.trim().replace(/"/g, ''));
+
+          const dataLine = lines[1];
+          const values = parseCSVLine(dataLine);
+
+          const formData: Partial<NewsFormData> = {};
+          headers.forEach((header, index) => {
+            const value = values[index] || '';
+            switch (header) {
+              case 'pesantrenName':
+                setPesantrenName(value);
+                break;
+              case 'what':
+                formData.what = value;
+                break;
+              case 'who':
+                formData.who = value;
+                break;
+              case 'when':
+                formData.when = value;
+                break;
+              case 'where':
+                formData.where = value;
+                break;
+              case 'why':
+                formData.why = value;
+                break;
+              case 'how':
+                formData.how = value;
+                break;
+              case 'quoteSpeaker':
+                formData.quoteSpeaker = value;
+                break;
+              case 'quoteText':
+                formData.quoteText = value;
+                break;
+              case 'signifikansi':
+                formData.signifikansi = value;
+                break;
+              case 'kontakPerson':
+                formData.kontakPerson = value;
+                break;
+              case 'kontakPhone':
+                formData.kontakPhone = value;
+                break;
+              case 'format':
+                if (['website', 'press_release', 'social_media'].includes(value)) {
+                  setFormat(value as OutputFormat);
+                }
+                break;
+            }
+          });
+
+          setFormData((prev) => ({ ...prev, ...formData }));
+          setMobileTab('form');
+        } catch (err) {
+          setImportError(
+            err instanceof Error ? err.message : 'Gagal mengimpor file template.'
+          );
+        } finally {
+          setIsImporting(false);
+        }
+      };
+      reader.onerror = () => {
+        setImportError('Gagal membaca file.');
+        setIsImporting(false);
+      };
+      reader.readAsText(file);
+    }
   };
 
   function parseCSVLine(line: string): string[] {
@@ -633,6 +791,7 @@ export default function App() {
               onFillExample={handleFillExample}
               onClearForm={handleClearForm}
               onDownloadTemplate={handleDownloadTemplate}
+              onDownloadExcelTemplate={handleDownloadExcelTemplate}
               onImportTemplate={handleImportTemplate}
               isGenerating={isGenerating}
               isImporting={isImporting}

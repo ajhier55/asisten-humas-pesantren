@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, Eraser, FileText, Globe, Loader2, Megaphone, Send, Share2, Upload } from 'lucide-react';
+import { Download, Eraser, FileSpreadsheet, FileText, Globe, Loader2, Megaphone, Send, Share2, Upload } from 'lucide-react';
 import type { NewsFormData, OutputFormat } from '../types';
 
 interface NewsFormProps {
@@ -13,6 +13,7 @@ interface NewsFormProps {
   onFillExample: () => void;
   onClearForm: () => void;
   onDownloadTemplate: () => void;
+  onDownloadExcelTemplate: () => void;
   onImportTemplate: (file: File) => void;
   isGenerating: boolean;
   isImporting: boolean;
@@ -57,6 +58,7 @@ export const NewsForm: React.FC<NewsFormProps> = ({
   onFillExample,
   onClearForm,
   onDownloadTemplate,
+  onDownloadExcelTemplate,
   onImportTemplate,
   isGenerating,
   isImporting,
@@ -122,6 +124,14 @@ export const NewsForm: React.FC<NewsFormProps> = ({
               <Download className="h-3.5 w-3.5 text-emerald-800" aria-hidden="true" />
               <span>Unduh Template</span>
             </button>
+            <button
+              type="button"
+              onClick={onDownloadExcelTemplate}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5 text-green-600" aria-hidden="true" />
+              <span>Unduh Excel</span>
+            </button>
             <label
               htmlFor="import-template"
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100 whitespace-nowrap shrink-0 cursor-pointer"
@@ -131,7 +141,7 @@ export const NewsForm: React.FC<NewsFormProps> = ({
               <input
                 id="import-template"
                 type="file"
-                accept=".csv"
+                accept=".csv,.xlsx,.xls"
                 onChange={(e) => {
                   const file = e.target?.files?.[0];
                   if (file) {
