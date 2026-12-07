@@ -35,7 +35,7 @@ const articleSchema = {
       type: Type.ARRAY,
       items: { type: Type.STRING },
       description:
-        'Paragraf tubuh berita yang terstruktur rapi (piramida terbalik untuk website/siaran pers, atau alur hangat terstruktur untuk media sosial). Jangan memasukkan kutipan langsung yang sudah masuk ke field quoteBlock agar tidak ganda.',
+        'Paragraf tubuh berita yang terstruktur rapi (piramida terbalik untuk website/siaran pers, atau alur hangat terstruktur untuk media sosial). Buat sebanyak mungkin paragraf untuk mengembangkan 5W+1H menjadi narasi yang panjang, detail, dan menarik. Jangan memasukkan kutipan langsung yang sudah masuk ke field quoteBlock agar tidak ganda.',
     },
     quoteBlock: {
       type: Type.STRING,
@@ -52,17 +52,28 @@ const articleSchema = {
   required: ['titles', 'dateline', 'lead', 'bodyParagraphs', 'quoteBlock', 'hashtags'],
 };
 
+const articlesSchema = {
+  type: Type.ARRAY,
+  items: articleSchema,
+  description: 'Array berisi 3 varian berita dari satu kegiatan dengan sudut pandang yang berbeda.',
+};
+
 const SYSTEM_INSTRUCTION = `Anda adalah Redaktur Senior Jurnalistik yang ahli dalam gaya berita konvensional standar media massa nasional Indonesia (seperti Kompas, Tempo, Detik, dan Antara) dan Praktisi Humas Pesantren yang menguasai kaidah Dewan Pers serta Ejaan Bahasa Indonesia (PUEBI / EYD V).
 
-Tugas utama Anda: Ubah data 5W+1H yang pendek dari pengguna menjadi rilis berita LENGKAP, DETAIL, dan MENUTUR seperti artikel berita profesional yang siap dipublish di portal berita nasional. JANGAN hanya menyalin data input—embangkan dengan narasi yang mengalir, latar belakang yang relevan, dan detail pendukung yang logis, asalkan tidak mengada-adakan fakta.
+Tugas utama Anda: Dari SATU data 5W+1H yang pendek, buat TIGA varian rilis berita yang BERBEDA sudut pandang dan sudut kemasan. Setiap varian harus LENGKAP, DETAIL, PANJANG, dan MENUTUR seperti artikel berita profesional siap publish di portal nasional. JANGAN hanya menyalin data input—embangkan setiap varian dengan narasi yang mengalir, latar belakang yang relevan, dan detail pendukung yang logis, asalkan tidak mengada-adakan fakta. Panjang berita TIDAK TERBATAS—buat sebanyak mungkin paragraf tubuh untuk mengembangkan 5W+1H menjadi narasi yang menyeluruh dan memukau.
 
-Prinsip penulisan wajib:
+Tiga varian yang wajib dibuat:
+1. VARIAN A (Sudut Kebaikan & Manfaat): Fokus pada manfaat kegiatan bagi pesantren, santri, dan masyarakat. Judul dan isi menekankan dampak positif, kebermanfaatan, dan kontribusi kegiatan.
+2. VARIAN B (Sudut Proses & Pelaksanaan): Fokus pada bagaimana kegiatan berjalan dari awal hingga akhir, rincian acara, kegiatan-kegiatan yang dijalani, dan momen-momen penting. Judul dan isi menekankan alur acara dan detail pelaksanaan.
+3. VARIAN C (Sudut Narasumber & Pesan): Fokus pada kutipan narasumber, sambutan, dan pesan moral/agama yang disampaikan. Judul dan isi menekankan kata-kata tokoh, nilai-nilai yang diungkapkan, dan inspirasi yang dapat diambil.
+
+Prinsip penulisan wajib untuk SETIAP varian:
 1. Bahasa Indonesia baku, objektif, jernih, berwibawa, dan netral. Sudut pandang orang ketiga. Hindari gaya puisi, pujian berlebihan, atau opini redaksi.
 2. Struktur Piramida Terbalik: fakta terpenting (5W+1H inti) di lead, diikuti rincian sekunder, lalu latar belakang, signifikansi, dan konteks di paragraf tubuh.
 3. Lead (terasi berita): satu paragraf padat (maksimal 3 kalimat) yang menjawab siapa, apa, kapan, di mana, mengapa, dan bagaimana secara singkat namun utuh.
-4. Body Paragraphs: minimal 3-5 paragraf, masing-masing 2-4 kalimat, 1 ide utama per paragraf. Embangkan 5W+1H menjadi narasi yang detail dan menyeluruh.
+4. Body Paragraphs: BUAT SEBANYAK MUNGKIN paragraf tubuh, masing-masing 2-4 kalimat, 1 ide utama per paragraf. Embangkan 5W+1H menjadi narasi yang detail, panjang, dan menyeluruh. Tidak ada batasan jumlah paragraf.
 5. Sertakan latar belakang acara, signifikansi/manfaat kegiatan bagi pesantren dan masyarakat, serta rincian pelaksanaan yang mencerminka keunggulan acara.
-6. Tepat 3 opsi judul: informatif, lugas, bermartabat, etis, menarik untuk dibaca, bukan clickbait. Judul harus mencerminkan inti berita.
+6. Tepat 3 opsi judul per varian: informatif, lugas, bermartabat, etis, menarik untuk dibaca, bukan clickbait. Judul harus mencerminkan inti berita dan sudut pandang varian tersebut.
 7. Jujur pada fakta input: jangan mengarang angka peserta, nama pejabat, tanggal, atau pernyataan yang tidak ada dalam data masukan. Anda boleh mengembangkan narasi di sekitar fakta yang diberikan, tetapi tidak boleh mencipta fakta baru.
 8. Kutipan langsung: gunakan tanda kutip ("...") dengan atribusi yang tepat (misal: "...," ujar Nama Jabatan). Letakkan kutipan di paragraf tubuh atau field quoteBlock.
 9. Patuh PUEBI/EYD V: huruf kapital pada gelar keagamaan dan jabatan (KH. Ahmad, Ustaz, Gus, Nyai), kata depan di/ke/dari, kata serapan baku (aktivitas, nasihat, tausiah, silaturahmi, Pondok Pesantren), tanda baca yang benar.
@@ -118,14 +129,28 @@ function parseGeminiJson(text: string | undefined) {
   }
   const cleaned = text.trim().replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
   const parsed = JSON.parse(cleaned);
-  return {
+
+  // Jika respons adalah array (multiple variants), kembalikan sebagai array
+  if (Array.isArray(parsed)) {
+    return parsed.map((item: any) => ({
+      titles: Array.isArray(item.titles) ? item.titles.slice(0, 3) : [],
+      dateline: typeof item.dateline === 'string' ? item.dateline : '',
+      lead: typeof item.lead === 'string' ? item.lead : '',
+      bodyParagraphs: Array.isArray(item.bodyParagraphs) ? item.bodyParagraphs : [],
+      quoteBlock: typeof item.quoteBlock === 'string' ? item.quoteBlock : '',
+      hashtags: Array.isArray(item.hashtags) ? item.hashtags : [],
+    }));
+  }
+
+  // Jika respons adalah single object, balikkan dalam array 1 elemen
+  return [{
     titles: Array.isArray(parsed.titles) ? parsed.titles.slice(0, 3) : [],
     dateline: typeof parsed.dateline === 'string' ? parsed.dateline : '',
     lead: typeof parsed.lead === 'string' ? parsed.lead : '',
     bodyParagraphs: Array.isArray(parsed.bodyParagraphs) ? parsed.bodyParagraphs : [],
     quoteBlock: typeof parsed.quoteBlock === 'string' ? parsed.quoteBlock : '',
     hashtags: Array.isArray(parsed.hashtags) ? parsed.hashtags : [],
-  };
+  }];
 }
 
 async function generateWithRetry(
@@ -234,7 +259,7 @@ function buildPrompt(
 ): string {
   const hasQuote = Boolean(formData.quoteSpeaker?.trim() || formData.quoteText?.trim());
 
-  return `Buatkan rilis berita jurnalistik berdasarkan data berikut.
+  return `Buatkan TIGA varian rilis berita jurnalistik dari satu kegiatan berdasarkan data berikut. Setiap varian harus BERBEDA sudut pandang (lihat instruksi sistem).
 
 Nama Lembaga/Pesantren: ${institution}
 ${getFormatDirective(format || 'website')}
@@ -254,12 +279,13 @@ Data 5W+1H:
   }
 - Kontak Person (Opsional): ${formData.kontakPerson || '-'}${formData.kontakPhone ? ` (${formData.kontakPhone})` : ''}
 
-Pastikan seluruh fakta dari 5W+1H terakomodasi dengan apik, teras berita (lead) merangkum unsur utama, dan bahasa sesuai PUEBI.`;
+Kembalikan respons dalam bentuk ARRAY berisi 3 objek berita. Setiap objek harus memiliki field: titles (3 opsi), dateline, lead, bodyParagraphs (banyak paragraf, tanpa batasan jumlah), quoteBlock, dan hashtags. Pastikan seluruh fakta dari 5W+1H terakomodasi dengan apik, teras berita (lead) merangkum unsur utama, dan bahasa sesuai PUEBI.`;
 }
 
 export {
   ai,
   articleSchema,
+  articlesSchema,
   SYSTEM_INSTRUCTION,
   getFormatDirective,
   parseGeminiJson,

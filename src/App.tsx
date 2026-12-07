@@ -118,7 +118,8 @@ export default function App() {
   const [format, setFormat] = useState<OutputFormat>('website');
 
   const [currentArticle, setCurrentArticle] = useState<GeneratedArticle | null>(null);
-  const [selectedTitleIndex, setSelectedTitleIndex] = useState<number>(0);
+  const [articleVariants, setArticleVariants] = useState<GeneratedArticle[]>([]);
+  const [selectedVariantIndex, setSelectedVariantIndex] = useState<number>(0);
   const [activeHistoryId, setActiveHistoryId] = useState<string | null>(null);
   const [history, setHistory] = useState<NewsHistoryItem[]>(loadSavedHistory);
 
@@ -346,7 +347,7 @@ export default function App() {
   }
 
   const pushToHistory = (
-    article: GeneratedArticle,
+    articleVariants: GeneratedArticle[],
     usedFormat: OutputFormat,
     usedFormData: NewsFormData
   ) => {
@@ -355,9 +356,9 @@ export default function App() {
       createdAt: new Date().toISOString(),
       pesantrenName: pesantrenName.trim(),
       format: usedFormat,
-      selectedTitleIndex: 0,
+      selectedVariantIndex: 0,
+      articleVariants,
       formData: { ...usedFormData },
-      article,
     };
     setActiveHistoryId(newItem.id);
     setHistory((prev) => [newItem, ...prev].slice(0, MAX_HISTORY_ITEMS));
@@ -383,13 +384,14 @@ export default function App() {
         }),
       });
 
-      const data = await parseApiResponse<{ article: GeneratedArticle }>(
+      const data = await parseApiResponse<{ articles: GeneratedArticle[] }>(
         response,
         'Gagal menyusun berita.'
       );
-      const generated = data.article;
-      setCurrentArticle(generated);
-      setSelectedTitleIndex(0);
+      const generated = data.articles;
+      setArticleVariants(generated);
+      setCurrentArticle(generated[0] || null);
+      setSelectedVariantIndex(0);
       pushToHistory(generated, format, formData);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Terjadi kesalahan saat menghubungi server.');
@@ -430,9 +432,10 @@ export default function App() {
 
       const refined = data.article;
       setCurrentArticle(refined);
-      setSelectedTitleIndex(0);
+      setArticleVariants([refined]);
+      setSelectedVariantIndex(0);
       setFormat(nextFormat);
-      pushToHistory(refined, nextFormat, formData);
+      pushToHistory([refined], nextFormat, formData);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyempurnakan berita.');
     } finally {
@@ -440,12 +443,13 @@ export default function App() {
     }
   };
 
-  const handleSelectTitleIndex = (index: number) => {
-    setSelectedTitleIndex(index);
+  const handleSelectVariantIndex = (index: number) => {
+    setSelectedVariantIndex(index);
+    setCurrentArticle(articleVariants[index] || null);
     if (activeHistoryId) {
       setHistory((prev) =>
         prev.map((item) =>
-          item.id === activeHistoryId ? { ...item, selectedTitleIndex: index } : item
+          item.id === activeHistoryId ? { ...item, selectedVariantIndex: index } : item
         )
       );
     }
@@ -453,7 +457,7 @@ export default function App() {
 
   const handleCopyArticle = async () => {
     if (!currentArticle) return;
-    const textToCopy = formatArticleForClipboard(currentArticle, selectedTitleIndex);
+    const textToCopy = formatArticleForClipboard(currentArticle, selectedVariantIndex);
 
     try {
       await navigator.clipboard.writeText(textToCopy);
@@ -473,8 +477,9 @@ export default function App() {
   };
 
   const handleSelectHistory = (item: NewsHistoryItem) => {
-    setCurrentArticle(item.article);
-    setSelectedTitleIndex(item.selectedTitleIndex || 0);
+    setArticleVariants(item.articleVariants);
+    setCurrentArticle(item.articleVariants[item.selectedVariantIndex || 0] || null);
+    setSelectedVariantIndex(item.selectedVariantIndex || 0);
     setFormat(item.format);
     setFormData(item.formData);
     if (item.pesantrenName) {
@@ -644,8 +649,9 @@ export default function App() {
             >
               <ArticleViewer
                 article={currentArticle}
-                selectedTitleIndex={selectedTitleIndex}
-                onSelectTitleIndex={handleSelectTitleIndex}
+                articleVariants={articleVariants}
+                selectedVariantIndex={selectedVariantIndex}
+                onSelectVariantIndex={handleSelectVariantIndex}
                 format={format}
                 pesantrenName={pesantrenName}
                 isLoading={isGenerating}

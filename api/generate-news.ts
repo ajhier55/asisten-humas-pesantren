@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   ai,
-  articleSchema,
+  articlesSchema,
   SYSTEM_INSTRUCTION,
   generateWithRetry,
   parseGeminiJson,
@@ -63,13 +63,13 @@ export default async function handler(
       config: {
         systemInstruction: SYSTEM_INSTRUCTION,
         responseMimeType: 'application/json',
-        responseSchema: articleSchema as any,
+        responseSchema: articlesSchema as any,
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
       },
     });
 
-    const article = parseGeminiJson(response.text);
-    return res.status(200).json({ article });
+    const articles = parseGeminiJson(response.text);
+    return res.status(200).json({ articles });
   } catch (err) {
     const { status, message } = extractErrorDetails(err);
     return res.status(status).json({ error: message });

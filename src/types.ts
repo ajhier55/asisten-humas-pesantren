@@ -30,7 +30,7 @@ export interface NewsHistoryItem {
   createdAt: string;
   pesantrenName: string;
   format: OutputFormat;
-  selectedTitleIndex: number;
+  selectedVariantIndex: number;
+  articleVariants: GeneratedArticle[];
   formData: NewsFormData;
-  article: GeneratedArticle;
 }

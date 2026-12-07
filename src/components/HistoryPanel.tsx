@@ -71,8 +71,8 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
         <ul className="divide-y divide-stone-100">
           {history.map((item) => {
             const title =
-              item.article.titles[item.selectedTitleIndex] ||
-              item.article.titles[0] ||
+              item.articleVariants[item.selectedVariantIndex || 0]?.titles[0] ||
+              item.articleVariants[0]?.titles[0] ||
               item.formData.what;
             const isActive = item.id === activeHistoryId;
 
