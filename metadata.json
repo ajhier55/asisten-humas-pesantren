@@ -1,0 +1,6 @@
+{
+  "name": "Asisten Humas Pesantren - Generator Rilis Berita",
+  "description": "Generator rilis berita jurnalistik baku PUEBI untuk Humas Pesantren dengan format berita website, siaran pers media massa, dan caption media sosial.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

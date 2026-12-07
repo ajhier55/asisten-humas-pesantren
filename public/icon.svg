@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#065F46"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" stroke="#D4AF37" stroke-opacity="0.35" stroke-width="4"/>
+  <!-- Islamic 8-pointed Rub el Hizb geometric emblem -->
+  <g transform="translate(256 256)">
+    <rect x="-112" y="-112" width="224" height="224" rx="16" stroke="#D4AF37" stroke-width="14" fill="#047857" fill-opacity="0.45"/>
+    <rect x="-112" y="-112" width="224" height="224" rx="16" transform="rotate(45)" stroke="#D4AF37" stroke-width="14" fill="#065F46" fill-opacity="0.85"/>
+    <!-- Nib / Qalam fountain pen silhouette in clean white -->
+    <path d="M0 -82 L44 -14 L26 62 L-26 62 L-44 -14 Z" fill="#FFFFFF"/>
+    <rect x="-32" y="68" width="64" height="18" rx="6" fill="#FDE68A"/>
+    <circle cx="0" cy="-14" r="11" fill="#065F46"/>
+    <line x1="0" y1="-82" x2="0" y2="-25" stroke="#065F46" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>
