@@ -8,7 +8,7 @@ import {
   extractErrorDetails,
   ThinkingLevel,
   Type,
-} from './lib/gemini';
+} from '../lib/gemini.ts';
 
 export default async function handler(
   req: VercelRequest,
