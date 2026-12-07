@@ -168,6 +168,9 @@ async function generateWithRetry(
       return await ai.models.generateContent({
         ...params,
         model: 'gemini-3.5-flash-lite',
+        contents: typeof params.contents === 'string'
+          ? [{ role: 'user', parts: [{ text: params.contents }] }]
+          : params.contents,
         config: {
           ...(params.config || {}),
           thinkingConfig:
