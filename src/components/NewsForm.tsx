@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eraser, FileText, Globe, Loader2, Megaphone, Send, Share2 } from 'lucide-react';
+import { Download, Eraser, FileText, Globe, Loader2, Megaphone, Send, Share2, Upload } from 'lucide-react';
 import type { NewsFormData, OutputFormat } from '../types';
 
 interface NewsFormProps {
@@ -12,7 +12,11 @@ interface NewsFormProps {
   onSubmit: (e: React.FormEvent) => void;
   onFillExample: () => void;
   onClearForm: () => void;
+  onDownloadTemplate: () => void;
+  onImportTemplate: (file: File) => void;
   isGenerating: boolean;
+  isImporting: boolean;
+  importError: string | null;
   isOnline: boolean;
 }
 
@@ -52,7 +56,11 @@ export const NewsForm: React.FC<NewsFormProps> = ({
   onSubmit,
   onFillExample,
   onClearForm,
+  onDownloadTemplate,
+  onImportTemplate,
   isGenerating,
+  isImporting,
+  importError,
   isOnline,
 }) => {
   const inputBase =
@@ -106,6 +114,37 @@ export const NewsForm: React.FC<NewsFormProps> = ({
               <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Bersihkan</span>
             </button>
+            <button
+              type="button"
+              onClick={onDownloadTemplate}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5 text-emerald-800" aria-hidden="true" />
+              <span>Unduh Template</span>
+            </button>
+            <label
+              htmlFor="import-template"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Upload className="h-3.5 w-3.5 text-emerald-800" aria-hidden="true" />
+              <span>Impor Template</span>
+              <input
+                id="import-template"
+                type="file"
+                accept=".csv"
+                onChange={(e) => {
+                  const file = e.target?.files?.[0];
+                  if (file) {
+                    onImportTemplate(file);
+                  }
+                  e.target.value = '';
+                }}
+                className="sr-only"
+              />
+            </label>
+            {importError && (
+              <span className="text-xs text-red-600 mt-1 block">{importError}</span>
+            )}
           </div>
         </div>
 
@@ -344,10 +383,15 @@ export const NewsForm: React.FC<NewsFormProps> = ({
 
         <button
           type="submit"
-          disabled={isGenerating || !isOnline || !formData.what.trim()}
+          disabled={isGenerating || isImporting || !isOnline || !formData.what.trim()}
           className="mt-5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-emerald-900 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-600 cursor-pointer"
         >
-          {isGenerating ? (
+          {isImporting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <span>Sedang Mengimpor Template...</span>
+            </>
+          ) : isGenerating ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               <span>Sedang Menyusun Naskah PUEBI...</span>

@@ -125,6 +125,8 @@ export default function App() {
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [refiningAction, setRefiningAction] = useState<RefineAction | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isImporting, setIsImporting] = useState<boolean>(false);
+  const [importError, setImportError] = useState<string | null>(null);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [copiedRecently, setCopiedRecently] = useState<boolean>(false);
@@ -180,6 +182,168 @@ export default function App() {
   const handleClearForm = () => {
     setFormData(EMPTY_FORM);
   };
+
+  const handleDownloadTemplate = () => {
+    const headers = [
+      'pesantrenName',
+      'what',
+      'who',
+      'when',
+      'where',
+      'why',
+      'how',
+      'quoteSpeaker',
+      'quoteText',
+      'signifikansi',
+      'kontakPerson',
+      'kontakPhone',
+      'format',
+    ];
+    const exampleRow = [
+      'Pondok Pesantren Darul Ulum Jombang',
+      "Wisuda Tahfidz Al-Qur'an 30 Juz Angkatan ke-12",
+      'KH. Ahmad Fauzi, 42 santri wisudawan, wali santri',
+      'Ahad, 15 Juni 2026 pukul 08.00 WIB',
+      'Aula Utama Pesantren, Jombang, Jawa Timur',
+      'Syukur atas tuntas hafalan santri',
+      'Pembacaan ayat suci, uji publik hafalan, prosesi wisuda',
+      'KH. Ahmad Fauzi (Pengasuh)',
+      'Hafal Al-Qur’an adalah awal tanggung jawab beramal.',
+      'Melestarikan tradisi tahfidz dan menghasilkan generasi hafiz.',
+      'Humas Pesantren',
+      '08123456789',
+      'website',
+    ];
+
+    const csvContent = [
+      headers.join(','),
+      exampleRow.map((v) => `"${v.replace(/"/g, '""')}"`).join(','),
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', 'template_rilis_berita.csv');
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleImportTemplate = (file: File) => {
+    setImportError(null);
+    setIsImporting(true);
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = e.target?.result as string;
+        const lines = text.split('\n').filter((line) => line.trim());
+
+        if (lines.length < 2) {
+          setImportError('File CSV kosong atau tidak memiliki data.');
+          setIsImporting(false);
+          return;
+        }
+
+        const headerLine = lines[0];
+        const headers = headerLine.split(',').map((h) => h.trim().replace(/"/g, ''));
+
+        const dataLine = lines[1];
+        const values = parseCSVLine(dataLine);
+
+        const formData: Partial<NewsFormData> = {};
+        headers.forEach((header, index) => {
+          const value = values[index] || '';
+          switch (header) {
+            case 'pesantrenName':
+              setPesantrenName(value);
+              break;
+            case 'what':
+              formData.what = value;
+              break;
+            case 'who':
+              formData.who = value;
+              break;
+            case 'when':
+              formData.when = value;
+              break;
+            case 'where':
+              formData.where = value;
+              break;
+            case 'why':
+              formData.why = value;
+              break;
+            case 'how':
+              formData.how = value;
+              break;
+            case 'quoteSpeaker':
+              formData.quoteSpeaker = value;
+              break;
+            case 'quoteText':
+              formData.quoteText = value;
+              break;
+            case 'signifikansi':
+              formData.signifikansi = value;
+              break;
+            case 'kontakPerson':
+              formData.kontakPerson = value;
+              break;
+            case 'kontakPhone':
+              formData.kontakPhone = value;
+              break;
+            case 'format':
+              if (['website', 'press_release', 'social_media'].includes(value)) {
+                setFormat(value as OutputFormat);
+              }
+              break;
+          }
+        });
+
+        setFormData((prev) => ({ ...prev, ...formData }));
+        setMobileTab('form');
+      } catch (err) {
+        setImportError(
+          err instanceof Error ? err.message : 'Gagal mengimpor file template.'
+        );
+      } finally {
+        setIsImporting(false);
+      }
+    };
+
+    reader.onerror = () => {
+      setImportError('Gagal membaca file.');
+      setIsImporting(false);
+    };
+
+    reader.readAsText(file);
+  };
+
+  function parseCSVLine(line: string): string[] {
+    const result: string[] = [];
+    let current = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      if (char === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (char === ',' && !inQuotes) {
+        result.push(current);
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+    result.push(current);
+    return result;
+  }
 
   const pushToHistory = (
     article: GeneratedArticle,
@@ -463,7 +627,11 @@ export default function App() {
               onSubmit={handleGenerate}
               onFillExample={handleFillExample}
               onClearForm={handleClearForm}
+              onDownloadTemplate={handleDownloadTemplate}
+              onImportTemplate={handleImportTemplate}
               isGenerating={isGenerating}
+              isImporting={isImporting}
+              importError={importError}
               isOnline={isOnline}
             />
           </div>
